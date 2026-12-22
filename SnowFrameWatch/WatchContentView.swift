@@ -36,27 +36,40 @@ struct WatchContentView: View {
                 }
             }
 
-            // Always-On Display (reduced luminance) minimal time readout so dimmed screen stays crisp
+            // Always-On Display (reduced luminance) minimal live clock updated every minute by watchOS
             if isLuminanceReduced && !viewModel.isHUDVisible {
-                VStack {
-                    HStack {
-                        Text(viewModel.hudClockTime)
-                            .font(.system(size: 24, weight: .medium, design: .rounded).monospacedDigit())
-                            .foregroundStyle(.white.opacity(0.85))
+                TimelineView(.everyMinute) { context in
+                    let (_, sec) = SnowFrameViewModel.chinaDateTime(for: context.date)
+                    let timeStr = String(format: "%02d:%02d", sec / 3600, (sec % 3600) / 60)
+                    VStack {
+                        HStack {
+                            Text(timeStr)
+                                .font(.system(size: 24, weight: .medium, design: .rounded).monospacedDigit())
+                                .foregroundStyle(.white.opacity(0.85))
+                            Spacer()
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.top, 12)
                         Spacer()
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.top, 12)
-                    Spacer()
                 }
                 .allowsHitTesting(false)
             }
 
-            // Native Apple Watch safe-area HUD (crisp vector typography, zero rounded-corner clipping)
+            // Native Apple Watch safe-area HUD (crisp vector typography, live minute tick in Always-On mode)
             if viewModel.isHUDVisible {
-                watchHUDOverlay
-                    .opacity(isLuminanceReduced ? 0.82 : 1.0)
-                    .transition(.opacity)
+                TimelineView(.everyMinute) { context in
+                    let (_, sec) = SnowFrameViewModel.chinaDateTime(for: context.date)
+                    let liveClock = isLuminanceReduced
+                        ? String(format: "%02d:%02d", sec / 3600, (sec % 3600) / 60)
+                        : viewModel.hudClockTime
+                    let liveDate = isLuminanceReduced
+                        ? SnowFrameViewModel.formattedChineseDate(for: context.date)
+                        : viewModel.hudDateLabel
+                    watchHUDOverlay(clockText: liveClock, dateText: liveDate)
+                }
+                .opacity(isLuminanceReduced ? 0.82 : 1.0)
+                .transition(.opacity)
             }
 
             // Floating status pills (Digital Crown time indicator / Scene toast / Demo badge)
@@ -190,7 +203,7 @@ struct WatchContentView: View {
         }
     }
 
-    private var watchHUDOverlay: some View {
+    private func watchHUDOverlay(clockText: String, dateText: String) -> some View {
         let gold = Color(red: 1.0, green: 0.83, blue: 0.63)
         return ZStack {
             VStack(spacing: 0) {
@@ -213,12 +226,12 @@ struct WatchContentView: View {
             VStack(spacing: 0) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(viewModel.hudClockTime)
+                        Text(clockText)
                             .font(.system(size: 26, weight: .semibold, design: .rounded).monospacedDigit())
                             .foregroundStyle(.white)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
-                        Text(viewModel.hudDateLabel)
+                        Text(dateText)
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(.white.opacity(0.78))
                             .lineLimit(1)
