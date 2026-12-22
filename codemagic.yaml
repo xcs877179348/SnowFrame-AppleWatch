@@ -1,0 +1,66 @@
+workflows:
+  snowframe-apple-unsigned:
+    name: SnowFrame iOS & watchOS (Unsigned IPA)
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Check Xcode & SDKs
+        script: |
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Install XcodeGen
+        script: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        script: |
+          xcodegen generate
+
+      - name: Build unsigned iOS + embedded watchOS app
+        script: |
+          mkdir -p build/logs
+          set -o pipefail
+          xcodebuild \
+            -project SnowFrameApple.xcodeproj \
+            -scheme SnowFrame \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build | tee build/logs/xcodebuild.log
+
+      - name: Verify embedded Watch app & package IPAs
+        script: |
+          APP_DIR="build/DerivedData/Build/Products/Release-iphoneos/SnowFrame.app"
+          WATCH_DIR="$APP_DIR/Watch/SnowFrameWatch.app"
+
+          test -d "$APP_DIR"
+          test -f "$APP_DIR/MEILI30.BIN"
+          test -f "$APP_DIR/GGCLOSE.BIN"
+          test -f "$APP_DIR/GGWIDE.BIN"
+          test -d "$WATCH_DIR"
+          test -f "$WATCH_DIR/MEILI30.BIN"
+          test -f "$WATCH_DIR/GGCLOSE.BIN"
+          test -f "$WATCH_DIR/GGWIDE.BIN"
+
+          mkdir -p build/full/Payload build/ios-only/Payload build/ipa
+          cp -R "$APP_DIR" build/full/Payload/
+          cp -R "$APP_DIR" build/ios-only/Payload/
+          rm -rf build/ios-only/Payload/SnowFrame.app/Watch
+
+          (cd build/full && zip -qry ../ipa/SnowFrame-iOS-Watch-Unsigned.ipa Payload)
+          (cd build/ios-only && zip -qry ../ipa/SnowFrame-iOS-Only-Unsigned.ipa Payload)
+
+          ls -lh build/ipa/*.ipa
+    artifacts:
+      - build/ipa/*.ipa
+      - build/logs/*.log
