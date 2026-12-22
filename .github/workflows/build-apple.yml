@@ -1,0 +1,72 @@
+name: Build iOS & watchOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-apple:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned iOS + embedded watchOS app
+        run: |
+          xcodebuild \
+            -project SnowFrameApple.xcodeproj \
+            -scheme SnowFrame \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Verify embedded Watch app and bundle resources
+        run: |
+          APP_DIR="build/DerivedData/Build/Products/Release-iphoneos/SnowFrame.app"
+          test -d "$APP_DIR"
+          test -f "$APP_DIR/MEILI30.BIN"
+          test -f "$APP_DIR/GGCLOSE.BIN"
+          test -f "$APP_DIR/GGWIDE.BIN"
+          WATCH_DIR="$APP_DIR/Watch/SnowFrameWatch.app"
+          test -d "$WATCH_DIR"
+          test -f "$WATCH_DIR/MEILI30.BIN"
+          test -f "$WATCH_DIR/GGCLOSE.BIN"
+          test -f "$WATCH_DIR/GGWIDE.BIN"
+          echo "Verified iOS app and embedded watchOS app successfully!"
+          ls -lh "$APP_DIR" "$WATCH_DIR"
+
+      - name: Package unsigned IPAs (Full iOS+Watch & iOS-only for free Sideloadly)
+        run: |
+          mkdir -p dist/full/Payload dist/ios-only/Payload
+          cp -R "build/DerivedData/Build/Products/Release-iphoneos/SnowFrame.app" dist/full/Payload/
+          cp -R "build/DerivedData/Build/Products/Release-iphoneos/SnowFrame.app" dist/ios-only/Payload/
+          rm -rf dist/ios-only/Payload/SnowFrame.app/Watch
+
+          (cd dist/full && zip -qry ../SnowFrame-iOS-Watch-Unsigned.ipa Payload)
+          (cd dist/ios-only && zip -qry ../SnowFrame-iOS-Only-Unsigned.ipa Payload)
+          ls -lh dist/*.ipa
+
+      - name: Upload IPA Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SnowFrame-Unsigned-IPAs
+          path: dist/*.ipa
+          retention-days: 30

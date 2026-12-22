@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>SnowFrame · Apple Watch & iPhone 交互预览</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 42 32"><path d="M1 27 10 14l4 4L24 3l17 24M14 18l-6 9m10-15 5 3 4-4 5 5M24 3l-1 12 4 7M1 27h40"/></svg>
+        </div>
+        <div>
+          <h1>SnowFrame <span class="badge">Apple Watch</span></h1>
+          <p id="peakSubtitle">梅里雪山 · 卡瓦格博东坡 · 明永冰川（真实原版 C++ WASM 渲染核）</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="segmented" role="tablist" aria-label="设备视图">
+          <button type="button" class="seg-btn active" data-mode="both">双端联动</button>
+          <button type="button" class="seg-btn" data-mode="watch">仅手表</button>
+          <button type="button" class="seg-btn" data-mode="phone">仅手机</button>
+        </div>
+        <button type="button" id="gyroBtn" class="ghost-btn" title="在手机浏览器中开启真机陀螺仪">开启手机陀螺仪</button>
+      </div>
+    </header>
+
+    <main id="stageGrid" class="stage-grid mode-both">
+      <!-- Apple Watch Simulator -->
+      <section class="device-column watch-column" aria-label="Apple Watch 模拟">
+        <div class="device-caption">
+          <strong>Apple Watch</strong>
+          <span>拖动表盘模拟抬腕视差 · 滚轮转动数码表冠调日照</span>
+        </div>
+
+        <div class="watch-hardware">
+          <div class="watch-band band-top"></div>
+          <div class="watch-body">
+            <!-- Interactive Digital Crown -->
+            <div class="crown-housing" title="滚轮或上下拖拽模拟旋转数码表冠">
+              <div id="digitalCrown" class="digital-crown" role="slider" aria-label="数码表冠" aria-valuemin="0" aria-valuemax="1439">
+                <div class="crown-knurl" id="crownKnurl"></div>
+                <div class="crown-ring"></div>
+              </div>
+            </div>
+            <button type="button" id="watchSideBtn" class="watch-side-btn" title="打开手表控制抽屉" aria-label="打开手表控制抽屉"></button>
+
+            <div class="watch-bezel">
+              <div class="watch-screen" id="watchScreen">
+                <canvas id="watchCanvas" width="292" height="348"></canvas>
+
+                <!-- Apple Watch Native Safe-Area HUD Overlay -->
+                <div id="watchHud" class="hud-overlay watch-hud hidden" aria-hidden="true">
+                  <div class="hud-top">
+                    <div class="hud-clock-col">
+                      <div class="hud-clock" data-hud="clock">01:50</div>
+                      <div class="hud-date" data-hud="date">12月23日 周三</div>
+                    </div>
+                    <div class="hud-battery">
+                      <span data-hud="battery">94%</span>
+                      <span class="bat-icon"><i></i></span>
+                    </div>
+                  </div>
+                  <div class="hud-bottom">
+                    <div class="hud-loc-row">
+                      <span class="hud-pin">●</span>
+                      <span class="hud-city" data-hud="city">杭州</span>
+                      <span class="hud-mode-tag" data-hud="mode">实时日照</span>
+                    </div>
+                    <div class="hud-temp-row">
+                      <span class="hud-wicon" data-hud="wicon">⛅</span>
+                      <span class="hud-temp" data-hud="temp">--°</span>
+                      <span class="hud-cond" data-hud="cond">获取中</span>
+                    </div>
+                    <div class="hud-meta-row">
+                      <span data-hud="wind">-- m/s</span>
+                      <span data-hud="humidity">湿度 --%</span>
+                    </div>
+                    <div class="hud-foot-row">
+                      <span data-hud="source">Open-Meteo</span>
+                      <span data-hud="sync">已联网校时</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Floating Crown / Scene / Demo Pill -->
+                <div id="watchPill" class="watch-pill hidden">
+                  <span id="watchPillIcon" class="pill-dot"></span>
+                  <span id="watchPillText">07:30</span>
+                  <span id="watchPillSub" class="pill-sub">表冠</span>
+                </div>
+
+                <!-- Bottom subtle drawer trigger -->
+                <button type="button" id="watchDrawerTrigger" class="watch-drawer-trigger" title="手表设置抽屉">
+                  <span>☰ 菜单</span>
+                </button>
+
+                <!-- Watch Control Sheet Overlay -->
+                <div id="watchSheet" class="watch-sheet hidden">
+                  <div class="watch-sheet-header">
+                    <span>雪山画框</span>
+                    <button type="button" id="watchSheetClose">完成</button>
+                  </div>
+                  <div class="watch-sheet-body">
+                    <div class="sheet-label">雪山视角</div>
+                    <div class="sheet-scenes" id="watchSheetScenes"></div>
+                    <div class="sheet-label">HUD 显示设置</div>
+                    <button type="button" class="sheet-toggle" id="watchHudOnRaiseBtn" aria-pressed="false">
+                      <span class="sheet-toggle-copy">
+                        <strong>抬手显示 HUD</strong>
+                        <small id="watchHudOnRaiseDesc">关闭：抬腕显示纯净雪山</small>
+                      </span>
+                      <span class="toggle-pill"><i></i></span>
+                    </button>
+                    <button type="button" class="sheet-action" id="watchToggleHud">当前画面：临时显隐 HUD</button>
+                    <div class="sheet-label">日照与演示</div>
+                    <button type="button" class="sheet-action" id="watchToggleDemo">30 秒昼夜循环：关闭</button>
+                    <button type="button" class="sheet-action" id="watchResetReal">恢复当前真实时间</button>
+                  </div>
+                </div>
+
+                <!-- Sleep/Wake veil for testing wrist raise behavior -->
+                <div id="watchSleepMask" class="watch-sleep-mask" aria-hidden="true"></div>
+
+                <div id="watchLoading" class="loading-mask">加载雪山渲染核…</div>
+              </div>
+            </div>
+          </div>
+          <div class="watch-band band-bottom"></div>
+        </div>
+
+        <div class="watch-sim-bar">
+          <button type="button" id="simRaiseBtn" class="sim-raise-btn">⌚ 模拟抬腕唤醒</button>
+        </div>
+
+        <div class="watch-quick-hints">
+          <span>轻点：时钟/天气 HUD</span>
+          <span>左右滑：切三景</span>
+          <span>滚轮：表冠日照时光机</span>
+        </div>
+      </section>
+
+      <!-- iPhone Companion App Simulator -->
+      <section class="device-column phone-column" aria-label="iPhone 伴侣 App 模拟">
+        <div class="device-caption">
+          <strong>iPhone 伴侣端</strong>
+          <span>所有切换实时同步至 Apple Watch（WatchConnectivity 演示）</span>
+        </div>
+
+        <div class="iphone-frame">
+          <div class="iphone-island"></div>
+          <div class="iphone-screen">
+            <div class="ios-header">
+              <div>
+                <div class="ios-title-row">
+                  <h2 id="iosPeakTitle">梅里雪山</h2>
+                  <span id="iosPeakElevation" class="ios-elev">6,740 m</span>
+                </div>
+                <p id="iosPeakSub">卡瓦格博东坡 · 明永冰川</p>
+              </div>
+              <div class="ios-sync-pill" id="syncBadge">
+                <span class="sync-dot"></span>手表已联动
+              </div>
+            </div>
+
+            <div class="ios-canvas-wrap" id="iosCanvasWrap">
+              <canvas id="iosCanvas" width="348" height="348"></canvas>
+
+              <!-- iPhone Native HUD Overlay -->
+              <div id="iosHud" class="hud-overlay ios-hud hidden" aria-hidden="true">
+                <div class="hud-top">
+                  <div class="hud-clock-col">
+                    <div class="hud-clock" data-hud="clock">01:50</div>
+                    <div class="hud-date" data-hud="date">12月23日 周三</div>
+                  </div>
+                  <div class="hud-battery">
+                    <span data-hud="battery">94%</span>
+                    <span class="bat-icon"><i></i></span>
+                  </div>
+                </div>
+                <div class="hud-bottom">
+                  <div class="hud-loc-row">
+                    <span class="hud-pin">●</span>
+                    <span class="hud-city" data-hud="city">杭州</span>
+                    <span class="hud-mode-tag" data-hud="mode">实时日照</span>
+                  </div>
+                  <div class="hud-ios-weather-line">
+                    <div class="hud-temp-row">
+                      <span class="hud-wicon" data-hud="wicon">⛅</span>
+                      <span class="hud-temp" data-hud="temp">--°</span>
+                      <span class="hud-cond" data-hud="cond">获取中</span>
+                    </div>
+                    <div class="hud-ios-right-stats">
+                      <span data-hud="wind">-- m/s</span>
+                      <span data-hud="humidity">湿度 --%</span>
+                    </div>
+                  </div>
+                  <div class="hud-foot-row">
+                    <span data-hud="source">Open-Meteo</span>
+                    <span data-hud="sync">已联网校时</span>
+                  </div>
+                </div>
+              </div>
+
+              <div id="iosLoading" class="loading-mask">加载中…</div>
+            </div>
+
+            <!-- 3 Mountain Scenes -->
+            <div class="ios-scenes" id="iosSceneButtons">
+              <button type="button" class="scene-card active" data-scene="meili">
+                <strong>梅里</strong>
+                <span>6,740 m</span>
+              </button>
+              <button type="button" class="scene-card" data-scene="close">
+                <strong>贡嘎·近</strong>
+                <span>7,556 m</span>
+              </button>
+              <button type="button" class="scene-card" data-scene="wide">
+                <strong>贡嘎·远</strong>
+                <span>7,556 m</span>
+              </button>
+            </div>
+
+            <!-- 24h Solar Timeline -->
+            <div class="ios-solar-card">
+              <div class="solar-top">
+                <div>
+                  <div class="solar-mode" id="solarModeLabel">实时日照</div>
+                  <output id="timeOutput" class="solar-time">07:30</output>
+                </div>
+                <button type="button" id="demoBtn" class="demo-btn">▶ 30秒昼夜</button>
+              </div>
+
+              <div class="slider-wrap">
+                <input type="range" id="timeSlider" min="0" max="1439" step="1" value="450">
+              </div>
+
+              <div class="preset-row" id="presetRow">
+                <button type="button" data-preset="pink">粉光</button>
+                <button type="button" data-preset="gold">金山</button>
+                <button type="button" data-preset="noon">正午</button>
+                <button type="button" data-preset="sunset">日落</button>
+                <button type="button" data-preset="night">星空</button>
+                <button type="button" data-preset="realtime" class="active">实时</button>
+              </div>
+            </div>
+
+            <!-- Bottom Utilities -->
+            <div class="ios-tools">
+              <button type="button" id="iosHudOnRaiseBtn">抬手HUD：关</button>
+              <button type="button" id="hudBtn">临时HUD</button>
+              <button type="button" id="recenterBtn">姿态回正</button>
+              <button type="button" id="weatherRefreshBtn">刷新天气</button>
+            </div>
+
+            <div class="ios-footer-meta">
+              <span id="weatherMeta">Open-Meteo 获取中…</span>
+              <span id="coordMeta">28.44°N 98.68°E</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bottom-bar">
+      <span>快捷键：<code>1 / 2 / 3</code> 切三景 · <code>D</code> 30秒昼夜演示 · <code>Space</code> 时钟天气 HUD · <code>R</code> 恢复真实时间 · <code>方向键</code> 倾斜视差</span>
+      <span>渲染核：SnowFrame v0.53 (MIT) · 地形数据：Copernicus Sentinel-2 / WorldDEM-30</span>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+name: SnowFrameApple
+options:
+  bundleIdPrefix: com.snowframe
+  createIntermediateGroups: true
+  defaultConfig: Release
+
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    CLANG_CXX_LANGUAGE_STANDARD: "c++17"
+    CLANG_CXX_LIBRARY: "libc++"
+    OTHER_CPLUSPLUSFLAGS: "-DSNOW_SIZE=480 -O3 -ffp-contract=off -fconstexpr-steps=8000000"
+    SWIFT_OBJC_BRIDGING_HEADER: "Shared/SnowEngine/Bridge/SnowFrame-Bridging-Header.h"
+    HEADER_SEARCH_PATHS:
+      - "$(SRCROOT)/Shared/SnowEngine/board/components/snow"
+      - "$(SRCROOT)/Shared/SnowEngine/board/main"
+      - "$(SRCROOT)/Shared/SnowEngine/Bridge"
+    ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+    CLANG_ENABLE_MODULES: "YES"
+    ALWAYS_SEARCH_USER_PATHS: "NO"
+
+targets:
+  SnowFrame:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: SnowFrameiOS
+        excludes:
+          - Info.plist
+      - path: Shared/Swift
+      - path: Shared/SnowEngine/Bridge/SnowBridge.mm
+      - path: Shared/SnowEngine/board/components/snow/frame.cpp
+      - path: Shared/SnowEngine/board/components/snow/panel.cpp
+      - path: Shared/SnowEngine/Assets/MEILI30.BIN
+        buildPhase: resources
+      - path: Shared/SnowEngine/Assets/GGCLOSE.BIN
+        buildPhase: resources
+      - path: Shared/SnowEngine/Assets/GGWIDE.BIN
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.snowframe.apple
+        PRODUCT_NAME: SnowFrame
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_FILE: SnowFrameiOS/Info.plist
+        GENERATE_INFOPLIST_FILE: "NO"
+    dependencies:
+      - target: SnowFrameWatch
+        embed: true
+      - sdk: CoreMotion.framework
+      - sdk: WatchConnectivity.framework
+
+  SnowFrameWatch:
+    type: application
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources:
+      - path: SnowFrameWatch
+        excludes:
+          - Info.plist
+      - path: Shared/Swift
+      - path: Shared/SnowEngine/Bridge/SnowBridge.mm
+      - path: Shared/SnowEngine/board/components/snow/frame.cpp
+      - path: Shared/SnowEngine/board/components/snow/panel.cpp
+      - path: Shared/SnowEngine/Assets/MEILI30.BIN
+        buildPhase: resources
+      - path: Shared/SnowEngine/Assets/GGCLOSE.BIN
+        buildPhase: resources
+      - path: Shared/SnowEngine/Assets/GGWIDE.BIN
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.snowframe.apple.watchkitapp
+        PRODUCT_NAME: SnowFrameWatch
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: "YES"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_FILE: SnowFrameWatch/Info.plist
+        GENERATE_INFOPLIST_FILE: "NO"
+    dependencies:
+      - sdk: CoreMotion.framework
+      - sdk: WatchConnectivity.framework
+      - sdk: WatchKit.framework
+
+schemes:
+  SnowFrame:
+    build:
+      targets:
+        SnowFrame: all
+        SnowFrameWatch: all
+    run:
+      config: Debug
+    archive:
+      config: Release
+
+  SnowFrameWatch:
+    build:
+      targets:
+        SnowFrameWatch: all
+    run:
+      config: Debug
+    archive:
+      config: Release

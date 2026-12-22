@@ -1,0 +1,20 @@
+# Xcode / Build artifacts
+SnowFrameApple.xcodeproj/
+build/
+dist/
+DerivedData/
+*.xcworkspace/
+*.xcuserstate
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# macOS / Windows
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Temporary upstream reference
+_upstream_snowframe/
+__pycache__/
+*.pyc
