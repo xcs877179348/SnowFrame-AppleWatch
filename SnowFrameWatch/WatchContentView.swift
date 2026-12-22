@@ -3,6 +3,8 @@ import WatchKit
 
 struct WatchContentView: View {
     @ObservedObject var viewModel: SnowFrameViewModel
+    @ObservedObject private var demoSession = WatchDemoSessionManager.shared
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
 
     @State private var crownValue: Double = 450
     @State private var crownIdleTask: Task<Void, Never>?
@@ -22,6 +24,7 @@ struct WatchContentView: View {
                     .resizable()
                     .interpolation(.medium)
                     .aspectRatio(contentMode: .fill)
+                    .opacity(isLuminanceReduced ? 0.72 : 1.0)
                     .ignoresSafeArea()
             } else {
                 VStack(spacing: 8) {
@@ -33,9 +36,26 @@ struct WatchContentView: View {
                 }
             }
 
+            // Always-On Display (reduced luminance) minimal time readout so dimmed screen stays crisp
+            if isLuminanceReduced && !viewModel.isHUDVisible {
+                VStack {
+                    HStack {
+                        Text(viewModel.hudClockTime)
+                            .font(.system(size: 24, weight: .medium, design: .rounded).monospacedDigit())
+                            .foregroundStyle(.white.opacity(0.85))
+                        Spacer()
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.top, 12)
+                    Spacer()
+                }
+                .allowsHitTesting(false)
+            }
+
             // Native Apple Watch safe-area HUD (crisp vector typography, zero rounded-corner clipping)
             if viewModel.isHUDVisible {
                 watchHUDOverlay
+                    .opacity(isLuminanceReduced ? 0.82 : 1.0)
                     .transition(.opacity)
             }
 
@@ -77,18 +97,25 @@ struct WatchContentView: View {
                 Spacer()
 
                 // Subtle bottom affordance pill when HUD is hidden
-                if !viewModel.isHUDVisible && !showCrownBadge {
+                if !viewModel.isHUDVisible && !showCrownBadge && !isLuminanceReduced {
                     HStack(spacing: 6) {
                         Button {
                             WKInterfaceDevice.current().play(.click)
                             showControlSheet = true
                         } label: {
-                            Image(systemName: "slider.horizontal.3")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(.white.opacity(0.88))
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(Color.black.opacity(0.38), in: Capsule())
+                            HStack(spacing: 4) {
+                                if demoSession.isRunning {
+                                    Circle()
+                                        .fill(Color(red: 1.0, green: 0.83, blue: 0.63))
+                                        .frame(width: 5, height: 5)
+                                }
+                                Image(systemName: "slider.horizontal.3")
+                                    .font(.system(size: 12, weight: .semibold))
+                            }
+                            .foregroundStyle(.white.opacity(0.88))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(Color.black.opacity(0.38), in: Capsule())
                         }
                         .buttonStyle(.plain)
                     }
@@ -288,12 +315,33 @@ struct WatchContentView: View {
 
 private struct WatchControlSheet: View {
     @ObservedObject var viewModel: SnowFrameViewModel
+    @ObservedObject private var demoSession = WatchDemoSessionManager.shared
     let onTimeReset: (Double) -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    Toggle(isOn: Binding(
+                        get: { demoSession.isRunning },
+                        set: { enabled in
+                            WKInterfaceDevice.current().play(.click)
+                            if enabled {
+                                demoSession.start()
+                            } else {
+                                demoSession.stop()
+                            }
+                        }
+                    )) {
+                        Label("手持演示常驻", systemImage: "flame.fill")
+                    }
+                } header: {
+                    Text("演示保活")
+                } footer: {
+                    Text("开启后保持活跃会话，避免息屏后切回系统表盘（建议同时将手表「返回时钟」设为「1小时后」且唤醒时长设为「70秒」）。")
+                }
+
                 Section("雪山视角") {
                     ForEach(SnowMountainScene.allCases) { item in
                         Button {

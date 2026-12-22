@@ -1,10 +1,12 @@
 import SwiftUI
+import UIKit
 
 struct iOSContentView: View {
     @ObservedObject var viewModel: SnowFrameViewModel
     @ObservedObject private var watchSync = WatchSyncManager.shared
 
     @State private var showWatchGuide = false
+    @State private var keepScreenAwake = false
 
     private let sandGold = Color(red: 1.0, green: 0.83, blue: 0.63)
     private let bgTop = Color(red: 0.08, green: 0.13, blue: 0.19)
@@ -34,6 +36,7 @@ struct iOSContentView: View {
             viewModel.onAppear()
         }
         .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
             viewModel.onDisappear()
         }
     }
@@ -398,11 +401,12 @@ struct iOSContentView: View {
                 }
 
                 toolButton(
-                    icon: "gyroscope",
-                    label: viewModel.isGyroEnabled ? "陀螺仪开" : "陀螺仪关",
-                    active: viewModel.isGyroEnabled
+                    icon: keepScreenAwake ? "sun.max.fill" : "moon.zzz.fill",
+                    label: keepScreenAwake ? "常亮已开" : "演示常亮",
+                    active: keepScreenAwake
                 ) {
-                    viewModel.toggleGyro()
+                    keepScreenAwake.toggle()
+                    UIApplication.shared.isIdleTimerDisabled = keepScreenAwake
                 }
 
                 toolButton(icon: "scope", label: "姿态回正", active: false) {

@@ -26,6 +26,10 @@
 	<string>com.snowframe.apple</string>
 	<key>WKRunsIndependentlyOfCompanionApp</key>
 	<true/>
+	<key>WKBackgroundModes</key>
+	<array>
+		<string>mindfulness</string>
+	</array>
 	<key>NSMotionUsageDescription</key>
 	<string>用于读取抬腕与倾斜姿态，驱动雪山 37 层视差画框效果。</string>
 </dict>
